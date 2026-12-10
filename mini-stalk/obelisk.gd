@@ -1,5 +1,7 @@
 extends CharacterBody2D
 
+const LootPickup = preload("res://loot_pickup.gd")
+
 @export var obeliskspeed := 280.0
 @export var ohealth := 5
 @export var okeepdistance := 180.0
@@ -7,6 +9,7 @@ extends CharacterBody2D
 @export var ostrafespeed := 120.0
 @export var obulletaggro := 600.0
 @export var oaggrotime := 2.5
+@export_range(0, 100) var loot_drop_chance_percent := 10
 
 @onready var player = get_tree().get_first_node_in_group("player")
 @onready var anim = $obelisksprite
@@ -215,6 +218,8 @@ func _player_bullet_nearby() -> bool:
 	return false
 
 func take_damage(amount: int) -> void:
+	if is_queued_for_deletion():
+		return
 	_aggrotimer = oaggrotime
 	activated = true
 	ohealth -= amount
@@ -224,6 +229,5 @@ func take_damage(amount: int) -> void:
 	blood_instance.global_position = global_position
 	if ohealth <= 0:
 		print(name, " died")
+		LootPickup.try_spawn(get_tree().current_scene, global_position, loot_drop_chance_percent)
 		queue_free()
-
-

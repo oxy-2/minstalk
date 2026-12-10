@@ -2,12 +2,15 @@ extends Sprite2D
 
 signal option_selected(index: int)
 
+const LootPickup = preload("res://loot_pickup.gd")
+
 # 0 = top, 1 = bottom-right, 2 = bottom-left
 @export var wheel_radius := 0.0        # 0 = auto from the texture size
 @export var arc_steps := 10
 @export var show_debug := false
 @export var medkit_uses := 2
 @export var stim_uses := 2
+@export var bandage_uses := 0
 @export var stim_duration := 15.0
 @export var label_offset := Vector2(-60, -150)  # more negative Y = higher
 
@@ -15,6 +18,7 @@ var _zones: Array[Polygon2D] = []
 var _label: Label
 
 func _ready() -> void:
+	add_to_group("loot_inventory")
 	visible = false
 
 	var r := wheel_radius
@@ -38,7 +42,7 @@ func _ready() -> void:
 		add_child(zone)
 		_zones.append(zone)
 
-	# one label, created once, shows both counters
+	# Show the current item counts on the wheel.
 	_label = Label.new()
 	_label.position = label_offset
 	_label.add_theme_font_size_override("font_size", 20)
@@ -62,25 +66,46 @@ func _input(event: InputEvent) -> void:
 			var player = get_tree().get_first_node_in_group("player")
 			match hovered:
 				0:
-					if medkit_uses > 0 and player != null and player.has_method("heal"):
-						if player.health < player.max_health:
-							player.heal(5)
-							medkit_uses -= 1
-							_update_label()
+					if medkit_uses > 0 and _try_heal(player, 5):
+						medkit_uses -= 1
+						_update_label()
 				1:
 					if stim_uses > 0 and player != null and player.has_method("apply_stim"):
 						player.apply_stim(stim_duration)
 						stim_uses -= 1
 						_update_label()
 				2:
-					pass
+					if bandage_uses > 0 and _try_heal(player, 2):
+						bandage_uses -= 1
+						_update_label()
 			get_viewport().set_input_as_handled()
+
+func _try_heal(player: Node, amount: int) -> bool:
+	if player == null or not player.has_method("heal"):
+		return false
+	if player.health >= player.max_health:
+		return false
+	player.heal(amount)
+	return true
+
+func add_loot(item: int) -> bool:
+	match item:
+		LootPickup.Item.MEDKIT:
+			medkit_uses += 1
+		LootPickup.Item.STIM:
+			stim_uses += 1
+		LootPickup.Item.BANDAGE:
+			bandage_uses += 1
+		_:
+			return false
+	_update_label()
+	return true
 
 func _update_label() -> void:
 	if _label == null:
 		return
-	_label.text = "Medkits: " + str(medkit_uses) + "\nStims: " + str(stim_uses)
-	_label.modulate = Color.WHITE if (medkit_uses > 0 or stim_uses > 0) else Color(1, 0.3, 0.3)
+	_label.text = "Medkits: %d\nStims: %d\nBandages: %d" % [medkit_uses, stim_uses, bandage_uses]
+	_label.modulate = Color.WHITE if medkit_uses + stim_uses + bandage_uses > 0 else Color(1, 0.3, 0.3)
 
 # index of the sector under the mouse, or -1
 func _get_hovered() -> int:

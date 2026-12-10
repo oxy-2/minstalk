@@ -1,9 +1,12 @@
 extends CharacterBody2D
 
+const LootPickup = preload("res://loot_pickup.gd")
+
 @export var outlawspeed := 100.0
 @export var health := 3
 @export var keepdistance := 160.0
 @export var strafespeed := 55.0
+@export_range(0, 100) var loot_drop_chance_percent := 10
 
 # Fill these in the Inspector by dragging in your audio files
 var engage_voicelines: Array[AudioStream] = [
@@ -87,6 +90,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func take_damage(amount: int) -> void:
+	if is_queued_for_deletion():
+		return
 	health -= amount
 	print(name, " hp: ", health)
 	var blood_instance = blood.instantiate()
@@ -95,4 +100,5 @@ func take_damage(amount: int) -> void:
 	if health <= 0:
 		print(name, " died")
 		_play_random_voiceline(death_voicelines)
+		LootPickup.try_spawn(get_tree().current_scene, global_position, loot_drop_chance_percent)
 		queue_free()
