@@ -6,7 +6,7 @@ const LootPickup = preload("res://loot_pickup.gd")
 @export var health := 3
 @export var keepdistance := 160.0
 @export var strafespeed := 55.0
-@export_range(0, 100) var loot_drop_chance_percent := 10
+@export_range(0, 100) var loot_drop_chance_percent := 100
 
 # Fill these in the Inspector by dragging in your audio files
 var engage_voicelines: Array[AudioStream] = [
@@ -92,13 +92,22 @@ func _physics_process(delta: float) -> void:
 func take_damage(amount: int) -> void:
 	if is_queued_for_deletion():
 		return
-	health -= amount
+	var scene := get_tree().current_scene
+	var hit_position := global_position
+	health = maxi(health - amount, 0)
 	print(name, " hp: ", health)
-	var blood_instance = blood.instantiate()
-	get_tree().current_scene.add_child(blood_instance)
-	blood_instance.global_position = global_position
-	if health <= 0:
-		print(name, " died")
-		_play_random_voiceline(death_voicelines)
-		LootPickup.try_spawn(get_tree().current_scene, global_position, loot_drop_chance_percent)
+	if health == 0:
 		queue_free()
+		print(name, " died")
+		if scene != null:
+			if randi_range(1, 100) <= loot_drop_chance_percent:
+				var pickup: Node2D = LootPickup.new()
+				pickup.top_level = true
+				pickup.position = hit_position
+				scene.add_child.call_deferred(pickup)
+			_play_random_voiceline(death_voicelines)
+
+	if scene != null and blood is PackedScene:
+		var blood_instance = blood.instantiate()
+		scene.add_child.call_deferred(blood_instance)
+		blood_instance.set_deferred("global_position", hit_position)

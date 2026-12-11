@@ -220,14 +220,22 @@ func _player_bullet_nearby() -> bool:
 func take_damage(amount: int) -> void:
 	if is_queued_for_deletion():
 		return
+	var scene := get_tree().current_scene
+	var hit_position := global_position
 	_aggrotimer = oaggrotime
 	activated = true
-	ohealth -= amount
+	ohealth = maxi(ohealth - amount, 0)
 	print(name, " hp: ", ohealth)
-	var blood_instance = blood.instantiate()
-	get_tree().current_scene.add_child(blood_instance)
-	blood_instance.global_position = global_position
-	if ohealth <= 0:
-		print(name, " died")
-		LootPickup.try_spawn(get_tree().current_scene, global_position, loot_drop_chance_percent)
+	if ohealth == 0:
 		queue_free()
+		print(name, " died")
+		if scene != null and randi_range(1, 100) <= loot_drop_chance_percent:
+			var pickup: Node2D = LootPickup.new()
+			pickup.top_level = true
+			pickup.position = hit_position
+			scene.add_child.call_deferred(pickup)
+
+	if scene != null and blood is PackedScene:
+		var blood_instance = blood.instantiate()
+		scene.add_child.call_deferred(blood_instance)
+		blood_instance.set_deferred("global_position", hit_position)
