@@ -6,7 +6,7 @@ const LootPickup = preload("res://loot_pickup.gd")
 @export var health := 3
 @export var keepdistance := 160.0
 @export var strafespeed := 55.0
-@export_range(0, 100) var loot_drop_chance_percent := 100
+@export_range(0, 100) var loot_drop_chance_percent := 10
 
 # Fill these in the Inspector by dragging in your audio files
 var engage_voicelines: Array[AudioStream] = [

@@ -10,9 +10,9 @@ const LootPickup = preload("res://loot_pickup.gd")
 @export var show_debug := false
 @export var medkit_uses := 2
 @export var stim_uses := 2
-@export var bandage_uses := 0
+@export var bandage_uses := 2
 @export var stim_duration := 15.0
-@export var label_offset := Vector2(-60, -150)  # more negative Y = higher
+@export var label_offset := Vector2(-60, -185)  # more negative Y = higher
 
 var _zones: Array[Polygon2D] = []
 var _label: Label
